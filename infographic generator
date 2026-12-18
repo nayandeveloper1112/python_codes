@@ -1,0 +1,638 @@
+
+from PIL import Image, ImageDraw, ImageFont
+from pathlib import Path
+
+# =====================================================
+# 1. CONTENT - EDIT THIS SECTION
+# =====================================================
+
+CONTENT = {
+    "organization": "ADMISSION COMMITTEE FOR PROFESSIONAL COURSES",
+    "eyebrow": "GUJARAT | ADMISSION UPDATE",
+    "title": "M.PHARM ADMISSION\n2026-27",
+    "subtitle": "IMPORTANT INFORMATION FOR CANDIDATES",
+
+    "intro": (
+        "Candidates are requested to carefully read the following "
+        "instructions regarding the M.Pharm admission process."
+    ),
+
+    "statistics": [
+        {"value": "45", "label": "PARTICIPATING INSTITUTES"},
+        {"value": "650", "label": "TOTAL AVAILABLE SEATS"},
+    ],
+
+    "section_heading": "IMPORTANT ADMISSION STEPS",
+
+    "steps": [
+        {
+            "heading": "ONLINE REGISTRATION",
+            "description": (
+                "Complete online registration through the official "
+                "ACPC admission portal using valid details."
+            )
+        },
+        {
+            "heading": "DOCUMENT VERIFICATION",
+            "description": (
+                "Upload all required documents. Check your dashboard "
+                "regularly and resolve discrepancies within the deadline."
+            )
+        },
+        {
+            "heading": "MERIT LIST",
+            "description": (
+                "Check the provisional and final merit lists published "
+                "on the official ACPC website."
+            )
+        },
+        {
+            "heading": "CHOICE FILLING",
+            "description": (
+                "Select your preferred institutes and courses carefully "
+                "during the announced choice-filling period."
+            )
+        }
+    ],
+
+    "notice_title": "IMPORTANT NOTICE",
+    "notice_text": (
+        "Candidates should regularly visit the official ACPC website "
+        "for the latest admission updates."
+    ),
+
+    "website": "https://acpc.gujarat.gov.in",
+
+    "footer": (
+        "Admission Committee for Professional Courses (ACPC), Gujarat"
+    ),
+
+    "output": "ACPC_Infographic.png",
+
+    # Optional logo image paths
+    "acpc_logo": "acpc_logo.png",
+    "government_logo": "gujarat_govt_logo.png"
+}
+
+
+# =====================================================
+# 2. DESIGN SETTINGS
+# =====================================================
+
+WIDTH = 1080
+HEIGHT = 1350
+
+COLORS = {
+    "background": "#F7F5ED",
+    "green": "#175B45",
+    "green2": "#287B5B",
+    "light_green": "#E8F0E9",
+    "white": "#FFFFFF",
+    "text": "#263B32",
+    "muted": "#65736B",
+    "border": "#D8E2D8",
+    "gold": "#C69B4A",
+    "notice": "#F5EBD5"
+}
+
+MARGIN = 70
+CONTENT_WIDTH = WIDTH - 2 * MARGIN
+
+
+# =====================================================
+# 3. FONT SETTINGS
+# =====================================================
+
+def get_font(size, bold=False):
+
+    if bold:
+        fonts = [
+            "C:/Windows/Fonts/arialbd.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        ]
+    else:
+        fonts = [
+            "C:/Windows/Fonts/arial.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        ]
+
+    for font in fonts:
+        if Path(font).exists():
+            return ImageFont.truetype(font, size)
+
+    return ImageFont.load_default()
+
+
+FONT = {
+    "small": get_font(18),
+    "label": get_font(20, True),
+    "body": get_font(22),
+    "heading": get_font(27, True),
+    "title": get_font(60, True),
+    "stat": get_font(42, True),
+    "footer": get_font(17, True)
+}
+
+
+# =====================================================
+# 4. CREATE CANVAS
+# =====================================================
+
+image = Image.new(
+    "RGB",
+    (WIDTH, HEIGHT),
+    COLORS["background"]
+)
+
+draw = ImageDraw.Draw(image)
+
+
+# =====================================================
+# 5. HELPER FUNCTIONS
+# =====================================================
+
+def rounded_box(x1, y1, x2, y2, fill,
+                outline=None, radius=20, width=2):
+
+    draw.rounded_rectangle(
+        (x1, y1, x2, y2),
+        radius=radius,
+        fill=fill,
+        outline=outline,
+        width=width
+    )
+
+
+def measure_text(text, font):
+
+    box = draw.textbbox((0, 0), text, font=font)
+
+    return box[2] - box[0]
+
+
+def wrap_text(text, font, max_width):
+
+    words = str(text).split()
+
+    lines = []
+    current = ""
+
+    for word in words:
+
+        test = word if not current else current + " " + word
+
+        if measure_text(test, font) <= max_width:
+            current = test
+
+        else:
+            if current:
+                lines.append(current)
+
+            current = word
+
+    if current:
+        lines.append(current)
+
+    return lines
+
+
+def write_paragraph(text, x, y, max_width,
+                    font, color, line_spacing=10):
+
+    lines = wrap_text(text, font, max_width)
+
+    line_height = font.size + line_spacing
+
+    for line in lines:
+
+        draw.text(
+            (x, y),
+            line,
+            font=font,
+            fill=color
+        )
+
+        y += line_height
+
+    return y
+
+
+def add_logo(path, x, y, width, height, label):
+
+    if path and Path(path).exists():
+
+        logo = Image.open(path).convert("RGBA")
+
+        logo.thumbnail(
+            (width, height),
+            Image.Resampling.LANCZOS
+        )
+
+        image.paste(
+            logo,
+            (
+                x + (width - logo.width) // 2,
+                y + (height - logo.height) // 2
+            ),
+            logo
+        )
+
+    else:
+
+        rounded_box(
+            x, y, x + width, y + height,
+            COLORS["white"],
+            COLORS["border"],
+            14
+        )
+
+        draw.text(
+            (x + width // 2, y + height // 2),
+            label,
+            font=get_font(15, True),
+            fill=COLORS["green"],
+            anchor="mm"
+        )
+
+
+# =====================================================
+# 6. HEADER DESIGN
+# =====================================================
+
+draw.rectangle(
+    (0, 0, WIDTH, 13),
+    fill=COLORS["green"]
+)
+
+# Logos
+
+add_logo(
+    CONTENT["acpc_logo"],
+    70, 38, 110, 85,
+    "ACPC LOGO"
+)
+
+add_logo(
+    CONTENT["government_logo"],
+    WIDTH - 180, 38, 110, 85,
+    "GUJARAT GOVT."
+)
+
+# Organization name
+
+draw.text(
+    (WIDTH // 2, 75),
+    CONTENT["organization"],
+    font=get_font(17, True),
+    fill=COLORS["green"],
+    anchor="mm"
+)
+
+# Eyebrow
+
+draw.text(
+    (WIDTH // 2, 155),
+    CONTENT["eyebrow"],
+    font=FONT["label"],
+    fill=COLORS["green2"],
+    anchor="mm"
+)
+
+# Main title
+
+title_y = 205
+
+for line in CONTENT["title"].split("\n"):
+
+    draw.text(
+        (WIDTH // 2, title_y),
+        line,
+        font=FONT["title"],
+        fill=COLORS["green"],
+        anchor="mm"
+    )
+
+    title_y += 72
+
+# Subtitle
+
+draw.text(
+    (WIDTH // 2, title_y + 5),
+    CONTENT["subtitle"],
+    font=FONT["label"],
+    fill=COLORS["muted"],
+    anchor="mm"
+)
+
+# Decorative line
+
+divider_y = title_y + 38
+
+rounded_box(
+    WIDTH // 2 - 55,
+    divider_y,
+    WIDTH // 2 + 55,
+    divider_y + 6,
+    COLORS["gold"],
+    radius=3
+)
+
+
+# =====================================================
+# 7. INTRODUCTION
+# =====================================================
+
+current_y = divider_y + 35
+
+current_y = write_paragraph(
+    CONTENT["intro"],
+    MARGIN,
+    current_y,
+    CONTENT_WIDTH,
+    FONT["body"],
+    COLORS["text"],
+    9
+)
+
+current_y += 22
+
+
+# =====================================================
+# 8. STATISTICS CARDS
+# =====================================================
+
+statistics = CONTENT["statistics"]
+
+if statistics:
+
+    gap = 20
+
+    columns = min(len(statistics), 2)
+
+    card_width = (
+        CONTENT_WIDTH - gap * (columns - 1)
+    ) // columns
+
+    card_height = 120
+
+    for index, stat in enumerate(statistics):
+
+        x = MARGIN + index * (card_width + gap)
+
+        y = current_y
+
+        rounded_box(
+            x, y,
+            x + card_width,
+            y + card_height,
+            COLORS["white"],
+            COLORS["border"],
+            20
+        )
+
+        draw.rounded_rectangle(
+            (x, y, x + 9, y + card_height),
+            radius=4,
+            fill=COLORS["green2"]
+        )
+
+        draw.text(
+            (x + 25, y + 22),
+            stat["value"],
+            font=FONT["stat"],
+            fill=COLORS["green"]
+        )
+
+        draw.text(
+            (x + 25, y + 82),
+            stat["label"],
+            font=get_font(17, True),
+            fill=COLORS["muted"]
+        )
+
+    current_y += card_height + 30
+
+
+# =====================================================
+# 9. ADMISSION PROCESS SECTION
+# =====================================================
+
+draw.text(
+    (MARGIN, current_y),
+    CONTENT["section_heading"],
+    font=FONT["heading"],
+    fill=COLORS["green"]
+)
+
+current_y += 48
+
+
+def draw_step(y, number, heading, description):
+
+    x = MARGIN
+
+    text_x = x + 105
+
+    text_width_available = CONTENT_WIDTH - 135
+
+    heading_lines = wrap_text(
+        heading,
+        FONT["heading"],
+        text_width_available
+    )
+
+    body_lines = wrap_text(
+        description,
+        FONT["body"],
+        text_width_available
+    )
+
+    heading_height = len(heading_lines) * 34
+    body_height = len(body_lines) * 33
+
+    card_height = max(
+        125,
+        45 + heading_height + body_height
+    )
+
+    # Card background
+
+    rounded_box(
+        x, y,
+        x + CONTENT_WIDTH,
+        y + card_height,
+        COLORS["white"],
+        COLORS["border"],
+        20
+    )
+
+    # Number circle
+
+    cx = x + 52
+    cy = y + card_height // 2
+
+    draw.ellipse(
+        (cx - 27, cy - 27, cx + 27, cy + 27),
+        fill=COLORS["green2"]
+    )
+
+    draw.text(
+        (cx, cy),
+        str(number),
+        font=get_font(25, True),
+        fill=COLORS["white"],
+        anchor="mm"
+    )
+
+    # Heading
+
+    yy = y + 20
+
+    for line in heading_lines:
+
+        draw.text(
+            (text_x, yy),
+            line,
+            font=FONT["heading"],
+            fill=COLORS["green"]
+        )
+
+        yy += 34
+
+    yy += 7
+
+    # Description
+
+    for line in body_lines:
+
+        draw.text(
+            (text_x, yy),
+            line,
+            font=FONT["body"],
+            fill=COLORS["muted"]
+        )
+
+        yy += 33
+
+    return y + card_height + 15
+
+
+for index, step in enumerate(CONTENT["steps"], start=1):
+
+    current_y = draw_step(
+        current_y,
+        index,
+        step["heading"],
+        step["description"]
+    )
+
+
+# =====================================================
+# 10. IMPORTANT NOTICE
+# =====================================================
+
+if CONTENT["notice_text"]:
+
+    notice_lines = wrap_text(
+        CONTENT["notice_text"],
+        FONT["body"],
+        CONTENT_WIDTH - 50
+    )
+
+    notice_height = 65 + len(notice_lines) * 34
+
+    if current_y + notice_height < 1230:
+
+        rounded_box(
+            MARGIN,
+            current_y,
+            WIDTH - MARGIN,
+            current_y + notice_height,
+            COLORS["notice"],
+            "#E7D7B6",
+            18
+        )
+
+        draw.text(
+            (MARGIN + 24, current_y + 15),
+            CONTENT["notice_title"],
+            font=FONT["label"],
+            fill=COLORS["green"]
+        )
+
+        yy = current_y + 48
+
+        for line in notice_lines:
+
+            draw.text(
+                (MARGIN + 24, yy),
+                line,
+                font=FONT["body"],
+                fill=COLORS["text"]
+            )
+
+            yy += 34
+
+    else:
+
+        print(
+            "Warning: Notice does not fit. "
+            "Reduce the amount of content."
+        )
+
+
+# =====================================================
+# 11. FOOTER
+# =====================================================
+
+footer_y = 1260
+
+draw.line(
+    (MARGIN, footer_y - 20,
+     WIDTH - MARGIN, footer_y - 20),
+    fill=COLORS["border"],
+    width=2
+)
+
+draw.text(
+    (WIDTH // 2, footer_y + 5),
+    CONTENT["footer"],
+    font=FONT["footer"],
+    fill=COLORS["green"],
+    anchor="mm"
+)
+
+draw.text(
+    (WIDTH // 2, footer_y + 38),
+    CONTENT["website"],
+    font=FONT["small"],
+    fill=COLORS["muted"],
+    anchor="mm"
+)
+
+# Bottom decorative strip
+
+draw.rectangle(
+    (0, HEIGHT - 12, WIDTH, HEIGHT),
+    fill=COLORS["green"]
+)
+
+
+# =====================================================
+# 12. SAVE FINAL INFOGRAPHIC
+# =====================================================
+
+output_file = CONTENT["output"]
+
+image.save(
+    output_file,
+    format="PNG",
+    dpi=(300, 300),
+    optimize=True
+)
+
+print("------------------------------------")
+print("INFOGRAPHIC GENERATED SUCCESSFULLY")
+print("------------------------------------")
+print(f"File: {Path(output_file).resolve()}")
+print(f"Dimensions: {WIDTH} x {HEIGHT} pixels")
