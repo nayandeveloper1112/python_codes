@@ -1,0 +1,76 @@
+function main(workbook: ExcelScript.Workbook): string {
+  const marker = "OfficeScriptDuplicateFinder";
+  const worksheet = workbook.getActiveWorksheet();
+  const usedRange = worksheet.getUsedRange();
+
+  if (!usedRange) {
+    throw new Error("The active worksheet is empty.");
+  }
+
+  const values = usedRange.getValues();
+  const headerRow = values[0].map(value => String(value).trim().toLowerCase());
+  const columnIndex = headerRow.indexOf("name of candidate");
+
+  if (columnIndex < 0) {
+    throw new Error('Could not find the "Name of candidate" header in the first used row.');
+  }
+  if (values.length < 2) {
+    return "No data rows to check.";
+  }
+
+  const counts = new Map<string, number>();
+  for (let row = 1; row < values.length; row++) {
+    const value = String(values[row][columnIndex]);
+    if (value !== "") {
+      const key = value.toLocaleLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+
+  let duplicateRows = 0;
+  for (let row = 1; row < values.length; row++) {
+    const value = String(values[row][columnIndex]);
+    if (value !== "" && (counts.get(value.toLocaleLowerCase()) ?? 0) > 1) {
+      duplicateRows++;
+    }
+  }
+
+  const firstDataRow = usedRange.getRowIndex() + 2;
+  const lastDataRow = usedRange.getRowIndex() + values.length;
+  const columnLetter = toColumnLetter(usedRange.getColumnIndex() + columnIndex);
+  const dataRange = usedRange
+    .getCell(1, 0)
+    .getResizedRange(values.length - 2, values[0].length - 1);
+
+  const formats = dataRange.getConditionalFormats();
+  for (let i = formats.getCount() - 1; i >= 0; i--) {
+    const format = formats.getItemAt(i);
+    if (
+      format.getType() === ExcelScript.ConditionalFormatType.custom &&
+      format.getCustom().getRule().getFormula().includes(marker)
+    ) {
+      format.delete();
+    }
+  }
+
+  const duplicateFormat = dataRange.addConditionalFormat(
+    ExcelScript.ConditionalFormatType.custom
+  );
+  duplicateFormat.getCustom().getRule().setFormula(
+    `=AND($${columnLetter}${firstDataRow}<>"",SUMPRODUCT(--(LOWER($${columnLetter}$${firstDataRow}:$${columnLetter}$${lastDataRow})=LOWER($${columnLetter}${firstDataRow})))>1,N("${marker}")=0)`
+  );
+  duplicateFormat.getCustom().getFormat().getFill().setColor("#FCE4D6");
+
+  return `${duplicateRows} row(s) belong to duplicate groups.`;
+}
+
+function toColumnLetter(zeroBasedColumn: number): string {
+  let number = zeroBasedColumn + 1;
+  let result = "";
+  while (number > 0) {
+    const remainder = (number - 1) % 26;
+    result = String.fromCharCode(65 + remainder) + result;
+    number = Math.floor((number - 1) / 26);
+  }
+  return result;
+}
