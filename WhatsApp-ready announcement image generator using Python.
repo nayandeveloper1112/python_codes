@@ -1,0 +1,413 @@
+
+from PIL import Image, ImageDraw, ImageFont
+from pathlib import Path
+
+# ==============================================
+# 1. MESSAGE CONTENT - EDIT HERE
+# ==============================================
+
+DATA = {
+    "organization": "ADMISSION COMMITTEE FOR PROFESSIONAL COURSES",
+
+    "category": "M.PHARM ADMISSION 2026-27",
+
+    "title": "IMPORTANT\nANNOUNCEMENT",
+
+    "subtitle": "INFORMATION FOR CANDIDATES",
+
+    "message": (
+        "All candidates are hereby informed to carefully "
+        "read the following instructions regarding the "
+        "M.Pharm admission process."
+    ),
+
+    "points": [
+        "Visit the official ACPC admission website regularly.",
+        "Check your registered login for admission updates.",
+        "Complete all required activities within the deadline.",
+        "Ensure that all uploaded documents are valid."
+    ],
+
+    "highlight": "IMPORTANT: Follow the prescribed admission schedule.",
+
+    "website": "https://acpc.gujarat.gov.in",
+
+    "footer": "ACPC | GOVERNMENT OF GUJARAT",
+
+    "output": "WhatsApp_ACPC_Message.png",
+
+    "acpc_logo": "acpc_logo.png",
+    "govt_logo": "gujarat_govt_logo.png"
+}
+
+
+# ==============================================
+# 2. IMAGE SETTINGS
+# ==============================================
+
+W, H = 1080, 1080
+
+BG = "#F7F5ED"
+GREEN = "#175B45"
+GREEN2 = "#287B5B"
+WHITE = "#FFFFFF"
+TEXT = "#293B32"
+MUTED = "#65736B"
+BORDER = "#D8E2D8"
+LIGHT = "#E8F0E9"
+GOLD = "#C69B4A"
+
+img = Image.new("RGB", (W, H), BG)
+d = ImageDraw.Draw(img)
+
+
+# ==============================================
+# 3. FONT SETTINGS
+# ==============================================
+
+def get_font(size, bold=False):
+
+    paths = (
+        [
+            "C:/Windows/Fonts/arialbd.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        ] if bold else [
+            "C:/Windows/Fonts/arial.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        ]
+    )
+
+    for p in paths:
+        if Path(p).exists():
+            return ImageFont.truetype(p, size)
+
+    return ImageFont.load_default()
+
+
+TITLE = get_font(64, True)
+HEADING = get_font(28, True)
+BODY = get_font(25)
+SMALL = get_font(20)
+FOOTER = get_font(18, True)
+
+
+# ==============================================
+# 4. HELPER FUNCTIONS
+# ==============================================
+
+def rounded_box(coords, color, outline=None, radius=20):
+
+    d.rounded_rectangle(
+        coords,
+        radius=radius,
+        fill=color,
+        outline=outline,
+        width=2
+    )
+
+
+def wrap_text(text, font, width):
+
+    words = text.split()
+    lines = []
+    current = ""
+
+    for word in words:
+
+        test = word if not current else current + " " + word
+
+        if d.textbbox((0, 0), test, font=font)[2] <= width:
+            current = test
+        else:
+            if current:
+                lines.append(current)
+            current = word
+
+    if current:
+        lines.append(current)
+
+    return lines
+
+
+def write_text(text, x, y, width, font, color, spacing=10):
+
+    for line in wrap_text(text, font, width):
+
+        d.text(
+            (x, y),
+            line,
+            font=font,
+            fill=color
+        )
+
+        y += font.size + spacing
+
+    return y
+
+
+def add_logo(path, x, y, w, h, label):
+
+    if path and Path(path).exists():
+
+        logo = Image.open(path).convert("RGBA")
+
+        logo.thumbnail(
+            (w, h),
+            Image.Resampling.LANCZOS
+        )
+
+        img.paste(
+            logo,
+            (x + (w-logo.width)//2,
+             y + (h-logo.height)//2),
+            logo
+        )
+
+    else:
+
+        rounded_box(
+            (x, y, x+w, y+h),
+            WHITE,
+            BORDER,
+            15
+        )
+
+        d.text(
+            (x+w//2, y+h//2),
+            label,
+            font=get_font(16, True),
+            fill=GREEN,
+            anchor="mm"
+        )
+
+
+# ==============================================
+# 5. HEADER
+# ==============================================
+
+d.rectangle((0, 0, W, 13), fill=GREEN)
+
+add_logo(
+    DATA["acpc_logo"], 65, 35, 105, 85, "ACPC LOGO"
+)
+
+add_logo(
+    DATA["govt_logo"], 910, 35, 105, 85, "GOVT LOGO"
+)
+
+d.text(
+    (W//2, 78),
+    DATA["organization"],
+    font=get_font(16, True),
+    fill=GREEN,
+    anchor="mm"
+)
+
+# Category
+
+rounded_box(
+    (260, 145, 820, 190),
+    LIGHT,
+    radius=22
+)
+
+d.text(
+    (W//2, 167),
+    DATA["category"],
+    font=SMALL,
+    fill=GREEN,
+    anchor="mm"
+)
+
+
+# ==============================================
+# 6. MAIN TITLE
+# ==============================================
+
+y = 235
+
+for line in DATA["title"].split("\n"):
+
+    d.text(
+        (W//2, y),
+        line,
+        font=TITLE,
+        fill=GREEN,
+        anchor="mm"
+    )
+
+    y += 76
+
+d.text(
+    (W//2, y+5),
+    DATA["subtitle"],
+    font=HEADING,
+    fill=MUTED,
+    anchor="mm"
+)
+
+
+# ==============================================
+# 7. MAIN MESSAGE
+# ==============================================
+
+y += 55
+
+rounded_box(
+    (65, y, 1015, y+190),
+    WHITE,
+    BORDER,
+    24
+)
+
+d.rectangle(
+    (65, y+20, 75, y+170),
+    fill=GREEN2
+)
+
+d.text(
+    (105, y+25),
+    "MESSAGE",
+    font=HEADING,
+    fill=GREEN
+)
+
+write_text(
+    DATA["message"],
+    105,
+    y+78,
+    840,
+    BODY,
+    TEXT,
+    12
+)
+
+
+# ==============================================
+# 8. INSTRUCTIONS
+# ==============================================
+
+y += 225
+
+d.text(
+    (75, y),
+    "IMPORTANT INSTRUCTIONS",
+    font=HEADING,
+    fill=GREEN
+)
+
+y += 55
+
+for i, point in enumerate(DATA["points"], 1):
+
+    d.ellipse(
+        (78, y, 118, y+40),
+        fill=GREEN2
+    )
+
+    d.text(
+        (98, y+20),
+        str(i),
+        font=get_font(20, True),
+        fill=WHITE,
+        anchor="mm"
+    )
+
+    lines = wrap_text(point, SMALL, 850)
+
+    yy = y+3
+
+    for line in lines:
+
+        d.text(
+            (145, yy),
+            line,
+            font=SMALL,
+            fill=TEXT
+        )
+
+        yy += 27
+
+    y += max(54, len(lines)*27+15)
+
+
+# ==============================================
+# 9. HIGHLIGHT NOTICE
+# ==============================================
+
+highlight_lines = wrap_text(
+    DATA["highlight"],
+    get_font(21, True),
+    850
+)
+
+highlight_height = 40 + len(highlight_lines)*29
+
+rounded_box(
+    (65, y+5, 1015, y+highlight_height),
+    LIGHT,
+    radius=18
+)
+
+yy = y+20
+
+for line in highlight_lines:
+
+    d.text(
+        (95, yy),
+        line,
+        font=get_font(21, True),
+        fill=GREEN
+    )
+
+    yy += 29
+
+
+# ==============================================
+# 10. FOOTER
+# ==============================================
+
+footer_y = 990
+
+d.line(
+    (65, footer_y-18, 1015, footer_y-18),
+    fill=BORDER,
+    width=2
+)
+
+d.text(
+    (W//2, footer_y+5),
+    DATA["footer"],
+    font=FOOTER,
+    fill=GREEN,
+    anchor="mm"
+)
+
+d.text(
+    (W//2, footer_y+38),
+    DATA["website"],
+    font=SMALL,
+    fill=GREEN2,
+    anchor="mm"
+)
+
+d.rectangle(
+    (0, H-12, W, H),
+    fill=GREEN
+)
+
+
+# ==============================================
+# 11. SAVE IMAGE
+# ==============================================
+
+img.save(
+    DATA["output"],
+    "PNG",
+    dpi=(300, 300),
+    optimize=True
+)
+
+print("WhatsApp message image generated!")
+print("Saved:", Path(DATA["output"]).resolve())
+print("Size: 1080 x 1080 pixels")
