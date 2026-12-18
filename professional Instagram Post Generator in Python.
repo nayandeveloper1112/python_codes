@@ -1,0 +1,453 @@
+
+from PIL import Image, ImageDraw, ImageFont
+from pathlib import Path
+
+# ==================================================
+# 1. INSTAGRAM POST CONTENT
+# ==================================================
+
+DATA = {
+    "organization": "ADMISSION COMMITTEE FOR PROFESSIONAL COURSES",
+
+    "category": "M.PHARM ADMISSION 2026-27",
+
+    "title": "IMPORTANT\nANNOUNCEMENT",
+
+    "subtitle": "INFORMATION FOR ALL CANDIDATES",
+
+    "description": (
+        "Candidates are requested to take note of the "
+        "following important admission information."
+    ),
+
+    "highlight_title": "IMPORTANT DATES",
+
+    "highlight_text": (
+        "Complete all admission-related activities "
+        "within the prescribed timeline."
+    ),
+
+    "dates": [
+        {"date": "20 DEC", "event": "Registration Deadline"},
+        {"date": "24 DEC", "event": "Document Verification"},
+        {"date": "28 DEC", "event": "Merit List Publication"}
+    ],
+
+    "steps": [
+        "Visit the official ACPC admission portal.",
+        "Complete registration and verify your details.",
+        "Upload all required documents.",
+        "Regularly check the official website for updates."
+    ],
+
+    "website": "acpc.gujarat.gov.in",
+
+    "footer": "ADMISSION COMMITTEE FOR PROFESSIONAL COURSES",
+
+    "output": "Instagram_ACPC_Post.png",
+
+    "acpc_logo": "acpc_logo.png",
+    "govt_logo": "gujarat_govt_logo.png"
+}
+
+
+# ==================================================
+# 2. CANVAS AND COLOURS
+# ==================================================
+
+W, H = 1080, 1350
+
+BG = "#F7F5ED"
+GREEN = "#174F3B"
+GREEN2 = "#287B5B"
+LIGHT = "#E8F0E9"
+WHITE = "#FFFFFF"
+TEXT = "#263B32"
+MUTED = "#68766D"
+GOLD = "#C49A4A"
+BORDER = "#D9E3D9"
+
+img = Image.new("RGB", (W, H), BG)
+d = ImageDraw.Draw(img)
+
+
+# ==================================================
+# 3. FONTS
+# ==================================================
+
+def font(size, bold=False):
+
+    paths = (
+        [
+            "C:/Windows/Fonts/arialbd.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        ] if bold else [
+            "C:/Windows/Fonts/arial.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        ]
+    )
+
+    for p in paths:
+        if Path(p).exists():
+            return ImageFont.truetype(p, size)
+
+    return ImageFont.load_default()
+
+
+F = {
+    "tiny": font(17),
+    "small": font(20),
+    "body": font(23),
+    "label": font(21, True),
+    "heading": font(29, True),
+    "title": font(70, True),
+    "date": font(34, True),
+    "footer": font(17, True)
+}
+
+
+# ==================================================
+# 4. HELPER FUNCTIONS
+# ==================================================
+
+def box(coords, fill, outline=None, radius=20, width=2):
+
+    d.rounded_rectangle(
+        coords,
+        radius=radius,
+        fill=fill,
+        outline=outline,
+        width=width
+    )
+
+
+def wrap(text, f, max_width):
+
+    words = str(text).split()
+    lines = []
+    line = ""
+
+    for word in words:
+
+        test = word if not line else line + " " + word
+
+        if d.textbbox((0, 0), test, font=f)[2] <= max_width:
+            line = test
+        else:
+            if line:
+                lines.append(line)
+            line = word
+
+    if line:
+        lines.append(line)
+
+    return lines
+
+
+def paragraph(text, x, y, max_width, f, color, spacing=10):
+
+    for line in wrap(text, f, max_width):
+
+        d.text((x, y), line, font=f, fill=color)
+
+        y += f.size + spacing
+
+    return y
+
+
+def logo(path, x, y, w, h, placeholder):
+
+    if Path(path).exists():
+
+        im = Image.open(path).convert("RGBA")
+        im.thumbnail((w, h), Image.Resampling.LANCZOS)
+
+        img.paste(
+            im,
+            (x + (w-im.width)//2, y + (h-im.height)//2),
+            im
+        )
+
+    else:
+
+        box((x, y, x+w, y+h), WHITE, BORDER, 15)
+
+        d.text(
+            (x+w//2, y+h//2),
+            placeholder,
+            font=font(15, True),
+            fill=GREEN,
+            anchor="mm"
+        )
+
+
+# ==================================================
+# 5. TOP HEADER
+# ==================================================
+
+d.rectangle((0, 0, W, 14), fill=GREEN)
+
+logo(DATA["acpc_logo"], 65, 40, 105, 85, "ACPC LOGO")
+
+logo(
+    DATA["govt_logo"],
+    910, 40, 105, 85,
+    "GOVT LOGO"
+)
+
+d.text(
+    (W//2, 75),
+    DATA["organization"],
+    font=font(16, True),
+    fill=GREEN,
+    anchor="mm"
+)
+
+# Category label
+
+box(
+    (250, 160, 830, 207),
+    LIGHT,
+    radius=22
+)
+
+d.text(
+    (W//2, 183),
+    DATA["category"],
+    font=F["label"],
+    fill=GREEN,
+    anchor="mm"
+)
+
+
+# ==================================================
+# 6. MAIN TITLE
+# ==================================================
+
+y = 250
+
+for line in DATA["title"].split("\n"):
+
+    d.text(
+        (W//2, y),
+        line,
+        font=F["title"],
+        fill=GREEN,
+        anchor="mm"
+    )
+
+    y += 83
+
+d.text(
+    (W//2, y+5),
+    DATA["subtitle"],
+    font=F["label"],
+    fill=MUTED,
+    anchor="mm"
+)
+
+# Decorative divider
+
+box(
+    (490, y+42, 590, y+49),
+    GOLD,
+    radius=4
+)
+
+
+# ==================================================
+# 7. INTRODUCTION
+# ==================================================
+
+current_y = y + 75
+
+current_y = paragraph(
+    DATA["description"],
+    95,
+    current_y,
+    890,
+    F["body"],
+    TEXT,
+    10
+)
+
+current_y += 25
+
+
+# ==================================================
+# 8. IMPORTANT HIGHLIGHT BOX
+# ==================================================
+
+highlight_height = 135
+
+box(
+    (65, current_y, 1015, current_y+highlight_height),
+    GREEN,
+    radius=25
+)
+
+d.text(
+    (105, current_y+23),
+    DATA["highlight_title"],
+    font=F["heading"],
+    fill=WHITE
+)
+
+paragraph(
+    DATA["highlight_text"],
+    105,
+    current_y+70,
+    850,
+    F["body"],
+    "#E8F0E9",
+    8
+)
+
+current_y += highlight_height + 30
+
+
+# ==================================================
+# 9. DATE CARDS
+# ==================================================
+
+dates = DATA["dates"][:3]
+
+gap = 16
+card_width = (950 - gap*(len(dates)-1)) // len(dates)
+
+for i, item in enumerate(dates):
+
+    x = 65 + i*(card_width+gap)
+
+    box(
+        (x, current_y, x+card_width, current_y+120),
+        WHITE,
+        BORDER,
+        18
+    )
+
+    d.text(
+        (x+card_width//2, current_y+36),
+        item["date"],
+        font=F["date"],
+        fill=GREEN2,
+        anchor="mm"
+    )
+
+    event_lines = wrap(
+        item["event"],
+        F["tiny"],
+        card_width-20
+    )
+
+    yy = current_y+75
+
+    for line in event_lines[:2]:
+
+        d.text(
+            (x+card_width//2, yy),
+            line,
+            font=F["tiny"],
+            fill=MUTED,
+            anchor="mm"
+        )
+
+        yy += 22
+
+current_y += 150
+
+
+# ==================================================
+# 10. CANDIDATE INSTRUCTIONS
+# ==================================================
+
+d.text(
+    (75, current_y),
+    "CANDIDATES SHOULD",
+    font=F["heading"],
+    fill=GREEN
+)
+
+current_y += 55
+
+for index, step in enumerate(DATA["steps"], 1):
+
+    d.ellipse(
+        (78, current_y, 118, current_y+40),
+        fill=GREEN2
+    )
+
+    d.text(
+        (98, current_y+20),
+        str(index),
+        font=font(20, True),
+        fill=WHITE,
+        anchor="mm"
+    )
+
+    lines = wrap(step, F["small"], 850)
+
+    yy = current_y+3
+
+    for line in lines:
+
+        d.text(
+            (140, yy),
+            line,
+            font=F["small"],
+            fill=TEXT
+        )
+
+        yy += 28
+
+    current_y += max(55, len(lines)*28+18)
+
+
+# ==================================================
+# 11. FOOTER
+# ==================================================
+
+footer_y = 1255
+
+d.line(
+    (65, footer_y-20, 1015, footer_y-20),
+    fill=BORDER,
+    width=2
+)
+
+d.text(
+    (W//2, footer_y+5),
+    DATA["footer"],
+    font=F["footer"],
+    fill=GREEN,
+    anchor="mm"
+)
+
+d.text(
+    (W//2, footer_y+42),
+    DATA["website"],
+    font=F["small"],
+    fill=GREEN2,
+    anchor="mm"
+)
+
+d.rectangle(
+    (0, H-12, W, H),
+    fill=GREEN
+)
+
+
+# ==================================================
+# 12. EXPORT INSTAGRAM IMAGE
+# ==================================================
+
+img.save(
+    DATA["output"],
+    "PNG",
+    dpi=(300, 300),
+    optimize=True
+)
+
+print("Instagram infographic generated!")
+print("File:", Path(DATA["output"]).resolve())
+print("Size: 1080 x 1350 pixels")
